@@ -1,0 +1,13 @@
+/target
+# disc images and anything converted from them: never in the repository
+*.zip
+*.7z
+*.iso
+*.xiso
+*.bin
+*.cue
+*.chd
+/pack
+/out
+/work
+.DS_Store

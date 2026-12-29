@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tao Feng: Fist of the Lotus Gallery</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23e0464e%22/%3E%3C/svg%3E">
+<style>
+:root{--bg:#111316;--panel:#1a1d22;--panel2:#22262c;--fg:#e8e8ea;--muted:#9aa0a8;--accent:#e0464e;--line:#2c3138;--chk1:#2a2e34;--chk2:#1f2227;--vp:#2b2f36}
+:root[data-theme="light"]{--bg:#f4f4f6;--panel:#fff;--panel2:#eceef1;--fg:#16181c;--muted:#5d636b;--accent:#c4323a;--line:#d8dbe0;--chk1:#e6e8eb;--chk2:#f7f7f8;--vp:#cfd3d9}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;display:flex;flex-direction:column}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;flex:none}
+header h1{font-size:16px;margin:0 8px 0 0}
+header h1 b{color:var(--accent)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+button,.btn{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;font:inherit;text-decoration:none}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+input[type=search],select{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:inherit;min-width:0}
+#spacer{flex:1}
+#ver{color:var(--muted);font-size:11px}
+#err{display:none;position:fixed;left:16px;right:16px;bottom:16px;z-index:30;background:#5a1d22;color:#fff;border:1px solid #e0464e;border-radius:8px;padding:10px 12px;font-size:13px;white-space:pre-wrap}
+main{flex:1;min-height:0;display:flex}
+.side{width:240px;flex:none;border-right:1px solid var(--line);overflow:auto;padding:10px;background:var(--bg)}
+.side.right{border-right:0;border-left:1px solid var(--line);width:280px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.side h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 4px 6px}
+.side a{display:flex;justify-content:space-between;gap:6px;padding:4px 8px;border-radius:5px;color:var(--muted);text-decoration:none;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden}
+.side a.on,.side a:hover{background:var(--panel2);color:var(--fg)}
+.side a small{opacity:.6}
+.chips{display:flex;flex-wrap:wrap;gap:4px;padding:0 4px}
+.chips button{padding:3px 8px;font-size:12px}
+.vpwrap{flex:1;min-width:0;position:relative;background:var(--vp)}
+.vp{position:absolute;inset:0;outline:none}
+.vp canvas{display:block}
+.hud{position:absolute;left:10px;top:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.hud>*{pointer-events:auto}
+.tag{background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:4px 8px;font-size:12px}
+.hud label{background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:4px 8px;font-size:12px;display:flex;gap:5px;align-items:center}
+.help{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.55);color:#ddd;border-radius:6px;padding:6px 10px;font-size:12px;line-height:1.5;pointer-events:none}
+.status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;pointer-events:none;text-shadow:0 1px 3px #000}
+.animlist{flex:1;overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.animlist div{padding:4px 10px;font-size:13px;cursor:pointer;display:flex;justify-content:space-between;border-bottom:1px solid var(--line)}
+.animlist div:hover{background:var(--panel2)}
+.animlist div.on{background:var(--accent);color:#fff}
+.animlist div small{opacity:.7}
+.transport{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.transport input[type=range]{flex:1;min-width:80px}
+.small{font-size:12px;color:var(--muted)}
+#content{flex:1;overflow:auto;padding:16px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.card:hover{border-color:var(--accent)}
+.thumb{aspect-ratio:1;background:repeating-conic-gradient(var(--chk1) 0 25%,var(--chk2) 0 50%) 0 0/16px 16px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.thumb img{max-width:100%;max-height:100%;image-rendering:pixelated}
+.meta{padding:6px 8px;font-size:12px}
+.meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta span{color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:6px}
+.row{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;flex-wrap:wrap}
+.row b{min-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row span{color:var(--muted);font-size:12px;min-width:90px}
+.row audio{flex:1;height:32px;min-width:160px}
+.row a{color:var(--muted);font-size:12px}
+.empty{color:var(--muted);padding:40px;text-align:center}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;z-index:20;align-items:center;justify-content:center;padding:20px}
+#modal.open{display:flex}
+#box{background:var(--panel);border:1px solid var(--line);border-radius:10px;max-width:min(1200px,96vw);max-height:94vh;width:100%;display:flex;flex-direction:column;overflow:hidden}
+#box .top{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}
+#box .top b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mbody{overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;align-items:center}
+#mbody img.full{max-width:100%;image-rendering:pixelated;background:repeating-conic-gradient(var(--chk1) 0 25%,var(--chk2) 0 50%) 0 0/16px 16px}
+#mbody video{max-width:100%;max-height:75vh}
+@media (max-width:860px){
+  main{flex-direction:column}
+  .side,.side.right{width:auto;max-height:30vh;border:0;border-bottom:1px solid var(--line)}
+  .vpwrap{min-height:55vh}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tao <b>Feng</b></h1>
+  <nav id="tabs"></nav>
+  <span id="spacer"></span>
+  <select id="lang" aria-label="Language" title="Language of the voices, movies and pictures"></select>
+  <button id="theme" title="Toggle light/dark">Theme</button>
+</header>
+<main id="main"></main>
+<div id="err"></div>
+<div id="modal"><div id="box"><div class="top"><b id="mtitle"></b><button id="mclose">Close</button></div><div id="mbody"></div></div></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+const $ = s => document.querySelector(s);
+// Surface any failure on the page instead of leaving an empty view.
+let lastDetails = '';
+function glInfo() {
+  try {
+    const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl');
+    if (!gl) return 'WebGL: unavailable';
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return 'WebGL: ' + (gl instanceof WebGL2RenderingContext ? '2' : '1') + ' | ' + (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+  } catch (e) { return 'WebGL: error ' + e.message; }
+}
+function showError(msg, err) {
+  const e = $('#err');
+  lastDetails = ['Problem: ' + msg, err && err.stack ? 'Stack: ' + err.stack.split('\n').slice(0, 6).join(' | ') : '',
+    'Page: ' + location.href, 'Browser: ' + navigator.userAgent, glInfo(),].filter(Boolean).join('\n');
+  e.style.display = 'block';
+  e.innerHTML = '';
+  const t = document.createElement('div'); t.textContent = 'Problem: ' + msg; e.appendChild(t);
+  const b = document.createElement('button'); b.textContent = 'Copy details'; b.style.marginTop = '6px';
+  b.onclick = ev => { ev.stopPropagation(); navigator.clipboard?.writeText(lastDetails).then(() => b.textContent = 'Copied', () => { b.textContent = 'Select the text below'; }); };
+  const close = document.createElement('button'); close.textContent = 'Dismiss'; close.style.margin = '6px 0 0 6px';
+  close.onclick = ev => { ev.stopPropagation(); e.style.display = 'none'; };
+  const pre = document.createElement('pre'); pre.textContent = lastDetails; pre.style.cssText = 'font-size:11px;opacity:.8;white-space:pre-wrap;margin:8px 0 0;user-select:text';
+  e.append(b, close, pre);
+}
+// "ResizeObserver loop ..." is a benign browser notice, not a failure: never show it.
+window.addEventListener('error', e => { if (/ResizeObserver loop/.test(e.message || '')) { e.stopImmediatePropagation(); return; } showError(e.message || String(e.error), e.error); });
+window.addEventListener('unhandledrejection', e => showError((e.reason && e.reason.message) || String(e.reason), e.reason));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDur = s => s == null ? '' : s < 10 ? s.toFixed(1) + ' s' : `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`;
+const store = { get(k, d) { try { return localStorage.getItem('taofeng-' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('taofeng-' + k, v); } catch {} } };
+/// 'StandLimbDamage (2) #012' -> 'Stand Limb Damage (2) #012'
+const spaced = s => s.replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/_/g, ' ');
+const button = (label, on, attr) => `<button ${attr} class="${on ? 'on' : ''}">${esc(label)}</button>`;
+
+const TABS = [
+  ['fighters', 'Fighters', ['fighter']], ['throws', 'Throws', ['throw']], ['arenas', 'Arenas', ['arena']], ['props', 'Breakables', ['prop']],
+  ['effects', 'Chi effects', ['effect']], ['images', 'Images', ['image']], ['music', 'Music', ['music']], ['sound', 'Sound', ['audio']], ['video', 'Movies', ['video']],
+];
+let manifest = { assets: [] }, current = null, cleanup = null, lang = store.get('lang', 'en');
+
+if (store.get('theme')) document.documentElement.dataset.theme = store.get('theme');
+$('#theme').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; store.set('theme', r.dataset.theme); };
+
+const inTab = tab => { const kinds = TABS.find(t => t[0] === tab)[2]; return manifest.assets.filter(a => kinds.includes(a.kind)); };
+const assetsOf = tab => inTab(tab).filter(a => !a.meta.lang || a.meta.lang === lang);
+const fighterName = c => manifest.fighters[c] || c;
+const arenaName = c => manifest.arenas[c] || c;
+
+async function boot() {
+  try { manifest = await (await fetch('manifest.json', { cache: 'no-store' })).json(); }
+  catch { $('#main').innerHTML = '<div class="empty">Could not load manifest.json. Start the gallery with <code>taofengconv serve out</code>.</div>'; return; }
+  const tabs = TABS.filter(([k]) => inTab(k).length);
+  $('#tabs').innerHTML = tabs.map(([k, l]) => `<button data-k="${k}">${l}</button>`).join('');
+  $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.k); };
+  const own = new Intl.DisplayNames(['en'], { type: 'language' });
+  $('#lang').innerHTML = Object.keys(manifest.languages).map(c => `<option value="${c}">${esc(own.of(c))}</option>`).join('');
+  if (!manifest.languages[lang]) lang = 'en';
+  $('#lang').value = lang;
+  $('#lang').onchange = () => { lang = $('#lang').value; store.set('lang', lang); if (['images', 'music', 'sound', 'video'].includes(current)) show(current); };
+  const want = location.hash.slice(1);
+  show(tabs.some(t => t[0] === want) ? want : (tabs[0] || [''])[0]);
+}
+
+function show(tab) {
+  if (cleanup) { cleanup(); cleanup = null; }
+  closeModal();
+  current = tab;
+  history.replaceState(null, '', '#' + tab);
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
+  const main = $('#main');
+  main.innerHTML = '';
+  const view = { fighters, throws, arenas, props: loose, effects: loose }[tab] || browse;
+  if (tab) view(main, tab);
+}
+
+// ------------------------------------------------------------------ shared 3D viewport
+let THREE, GLTFLoader, OrbitControls, cloneSkinned;
+async function three() {
+  if (!THREE) try {
+    THREE = await import('three');
+    ({ GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'));
+    ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
+    ({ clone: cloneSkinned } = await import('three/addons/utils/SkeletonUtils.js'));
+  } catch (e) {
+    showError('Could not load the 3D library from cdn.jsdelivr.net (' + e.message + '). The 3D views need an internet connection.');
+    throw e;
+  }
+}
+
+function makeViewport(wrap, opts = {}) {
+  const el = document.createElement('div'); el.className = 'vp'; el.tabIndex = 0; wrap.prepend(el);
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: !!opts.logDepth }); }
+  catch (e) { showError('WebGL is not available in this browser (' + e.message + '). Enable hardware acceleration or try Chrome/Firefox.'); throw e; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
+  el.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--vp').trim() || '#2b2f36');
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.02, 20000);
+  const clock = new THREE.Clock();
+  const ticks = new Set();
+  // Resize only the drawing buffer (the canvas is sized by CSS), and do it on the next frame,
+  // so the observer never changes layout inside its own callback.
+  let sized = '';
+  const size = () => {
+    const w = el.clientWidth || 1, h = el.clientHeight || 1;
+    if (sized === w + 'x' + h) return;
+    sized = w + 'x' + h;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  };
+  let pending = 0;
+  const ro = new ResizeObserver(() => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; size(); }); });
+  ro.observe(el); size();
+  let raf = 0;
+  const loop = () => { raf = requestAnimationFrame(loop); const dt = Math.min(clock.getDelta(), 0.1); ticks.forEach(f => f(dt)); renderer.render(scene, camera); };
+  loop();
+  return { el, renderer, scene, camera, ticks, dispose() { cancelAnimationFrame(raf); ro.disconnect(); disposeTree(scene); renderer.dispose(); } };
+}
+
+function disposeTree(obj) {
+  obj.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) [].concat(o.material).forEach(m => { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); });
+  });
+}
+
+const gltfCache = new Map();
+function loadGltf(url) {
+  if (!gltfCache.has(url)) gltfCache.set(url, new GLTFLoader().loadAsync(url).catch(e => { gltfCache.delete(url); throw e; }));
+  return gltfCache.get(url);
+}
+const materials = (root, fn) => root.traverse(o => o.material && [].concat(o.material).forEach(m => fn(m, o)));
+
+function check(label, init, fn) {
+  const l = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.checked = init;
+  c.onchange = () => fn(c.checked); l.append(c, document.createTextNode(label)); return l;
+}
+
+const pictures = new Map();
+/// A picture as glTF's textures are.
+function picture(url) {
+  if (!pictures.has(url)) pictures.set(url, new THREE.TextureLoader().loadAsync(url).then(t => {
+    t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  }));
+  return pictures.get(url);
+}
+
+/// Light that is added, pictures that change (extras.frames, extras.video). Returns what to call every frame.
+function liven(root) {
+  const ticks = [], done = new Set();
+  materials(root, m => {
+    if (done.has(m)) return;
+    done.add(m);
+    const x = m.userData;
+    if (x.additive) { m.transparent = true; m.blending = THREE.AdditiveBlending; m.depthWrite = false; m.side = THREE.DoubleSide; m.needsUpdate = true; }
+    if (x.frames) {
+      let t = 0; const maps = [];
+      x.frames.forEach((f, i) => picture(f).then(p => maps[i] = p));
+      ticks.push(dt => { t += dt; const p = maps[Math.floor(t * 24) % x.frames.length]; if (p) m.map = p; });
+    }
+    if (x.video) {
+      m.visible = false;
+      const v = Object.assign(document.createElement('video'), { src: x.video, loop: true, muted: true, playsInline: true });
+      v.play().then(() => { const p = new THREE.VideoTexture(v); p.flipY = false; p.colorSpace = THREE.SRGBColorSpace; m.map = p; m.visible = true; m.needsUpdate = true; }, () => {});
+      ticks.push(Object.assign(() => {}, { stop: () => { v.pause(); v.removeAttribute('src'); } }));
+    }
+  });
+  return ticks;
+}
+
+const LAYOUT = (help, right = '') => `
+  <aside class="side" id="left"></aside>
+  <div class="vpwrap" id="wrap"><div class="status" id="status">Loading 3D engine...</div><div class="hud" id="hud"></div><div class="help">${help}</div></div>
+  ${right && `<aside class="side right">${right}</aside>`}`;
+const TRANSPORT = `<div class="transport"><button id="play">Pause</button><button id="prev">Prev</button><button id="next">Next</button>
+    <select id="speed" aria-label="Speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>1.5</option><option>2</option></select></div>
+  <div class="transport"><input type="range" id="scrub" aria-label="Time" min="0" max="1" step="0.001" value="0"><span class="small" id="time">0.00s</span></div>`;
+
+/// The viewport of a tab with its lights and controls; null if the tab was left meanwhile.
+async function stage(tab, opts) {
+  await three();
+  if (current !== tab) return null;
+  $('#status').textContent = '';
+  const vp = makeViewport($('#wrap'), opts);
+  vp.scene.add(new THREE.HemisphereLight(0xffffff, 0x50586a, 2.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(1.5, 3, 2.5); vp.scene.add(sun);
+  vp.controls = new OrbitControls(vp.camera, vp.renderer.domElement);
+  vp.ticks.add(() => vp.controls.update());
+  vp.tag = document.createElement('span'); vp.tag.className = 'tag'; $('#hud').append(vp.tag);
+  return vp;
+}
+function wireframe(vp) { return check('Wireframe', false, v => materials(vp.scene, m => { if (!m.isLineBasicMaterial) m.wireframe = v; })); }
+function download() { const a = document.createElement('a'); a.className = 'btn'; a.textContent = 'Download .glb'; a.download = ''; a.style.fontSize = '12px'; $('#hud').append(a); return a; }
+const failed = e => { $('#status').textContent = 'Failed to load: ' + e.message; };
+/// Space, [ and ], comma and full stop work the transport.
+function keys(step) {
+  const on = e => {
+    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); $('#play').click(); }
+    else if (e.key === '[') $('#prev').click();
+    else if (e.key === ']') $('#next').click();
+    else if (e.key === ',' || e.key === '.') step(e.key === '.' ? 1 / 60 : -1 / 60);
+  };
+  document.addEventListener('keydown', on);
+  return () => document.removeEventListener('keydown', on);
+}
+const byFighter = list => { const m = {}; list.forEach(a => (m[a.group] ||= []).push(a)); return m; };
+
+/// Shows the picture of stage n (0: unhurt) on each material that has one.
+async function hurt(root, asset, n) {
+  const files = n ? asset.meta.damage[n - 1] : {}, jobs = [];
+  materials(root, m => {
+    m.userData.whole ??= m.map;
+    jobs.push(files[m.name] ? picture(files[m.name]).then(p => { m.map = p; }) : (m.map = m.userData.whole));
+  });
+  await Promise.all(jobs);
+}
+const DAMAGE = ['None', 'Light', 'Medium', 'Heavy'];
+
+// ------------------------------------------------------------------ Fighters
+async function fighters(main) {
+  main.innerHTML = LAYOUT('Drag: orbit | Right-drag: pan | Wheel: zoom | Space: play/pause | [ ]: previous/next move | , .: step a frame',
+    TRANSPORT + `<input type="search" id="filter" placeholder="Filter moves (e.g. throw)"><div class="small" id="info"></div><div class="animlist" id="list"></div>`);
+  const all = byFighter(assetsOf('fighters')), codes = Object.keys(all);
+  let code = all[store.get('fighter')] ? store.get('fighter') : codes[0], costume = null, damage = 0;
+  const vp = await stage('fighters'); if (!vp) return;
+  const { scene, camera, controls } = vp;
+  const grid = new THREE.GridHelper(6, 24, 0x777777, 0x444a52); scene.add(grid);
+  controls.target.set(0, 0.9, 0); camera.position.set(1.6, 1.3, 3.2);
+  let model = null, mixer = null, action = null, clips = [], at = -1, paused = false, follow = true, pelvis = null;
+  const last = new THREE.Vector3(), now = new THREE.Vector3();
+  $('#hud').append(check('Follow', true, v => follow = v), check('Grid', true, v => grid.visible = v), wireframe(vp));
+  const dl = download();
+
+  function left() {
+    $('#left').innerHTML = '<h3>Fighters</h3>' + codes.map(c => `<a data-c="${c}" class="${c === code ? 'on' : ''}">${esc(fighterName(c))}</a>`).join('') +
+      `<h3>Costume</h3><div class="chips">${all[code].map((a, i) => button(i + 1, a === costume, `data-n="${i}"`)).join('')}</div>` +
+      `<h3>Damage</h3><div class="chips">${DAMAGE.map((l, i) => button(l, i === damage, `data-d="${i}"`)).join('')}</div>`;
+  }
+  $('#left').onclick = e => {
+    const d = (e.target.closest('[data-c],[data-n],[data-d]') || {}).dataset; if (!d) return;
+    if (d.c) { code = d.c; store.set('fighter', code); load(all[code][0]); }
+    else if (d.n) load(all[code][+d.n]);
+    else { damage = +d.d; left(); hurt(model, costume, damage).catch(failed); }
+  };
+  function list() {
+    const q = $('#filter').value.trim().toLowerCase();
+    $('#list').innerHTML = `<div data-i="-1" class="${at < 0 ? 'on' : ''}"><span>Rest pose</span></div>` + clips.map((c, i) => {
+      const name = spaced(c.name);
+      return !q || name.toLowerCase().includes(q) ? `<div data-i="${i}" class="${i === at ? 'on' : ''}"><span>${esc(name)}</span><small>${c.duration.toFixed(2)}s</small></div>` : '';
+    }).join('');
+    $('#list .on')?.scrollIntoView({ block: 'nearest' });
+  }
+  $('#filter').oninput = list;
+  $('#list').onclick = e => { const d = e.target.closest('div[data-i]'); if (d) play(+d.dataset.i); };
+  function play(i) {
+    if (!mixer) return;
+    at = Math.max(-1, Math.min(clips.length - 1, i));
+    mixer.stopAllAction(); action = null;
+    if (at >= 0) { action = mixer.clipAction(clips[at]); action.play(); $('#scrub').max = clips[at].duration; }
+    pause(false); mixer.update(0); model.updateMatrixWorld(true); pelvis.getWorldPosition(last); list();
+  }
+  const pause = v => { paused = v; $('#play').textContent = v ? 'Play' : 'Pause'; };
+  const seek = t => { if (action) { pause(true); action.time = Math.min(Math.max(t, 0), action.getClip().duration); mixer.update(0); } };
+  async function load(asset) {
+    costume = asset; left();
+    $('#status').textContent = 'Loading...';
+    vp.tag.textContent = `${fighterName(code)} | ${asset.meta.triangles} triangles | ${asset.meta.height} m`;
+    dl.href = asset.files[0];
+    let g, moves;
+    // (the moves are in the first costume's file)
+    try { [g, moves] = await Promise.all([asset, all[code][0]].map(a => loadGltf(a.files[0]))); await hurt(g.scene, asset, damage); }
+    catch (e) { return failed(e); }
+    if (costume !== asset || current !== 'fighters') return;
+    $('#status').textContent = '';
+    const name = clips[at]?.name;
+    if (model) scene.remove(model);
+    model = g.scene; scene.add(model); liven(model);
+    model.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+    pelvis = model.getObjectByName('Pelvis');
+    mixer = new THREE.AnimationMixer(model); mixer.timeScale = +$('#speed').value;
+    clips = moves.animations.slice().sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+    $('#info').textContent = `${clips.length} moves`;
+    const keep = clips.findIndex(c => c.name === name);
+    play(keep >= 0 ? keep : clips.findIndex(c => /^Stand #/.test(c.name)));
+  }
+  $('#play').onclick = () => pause(!paused);
+  $('#prev').onclick = () => play(at - 1);
+  $('#next').onclick = () => play(at + 1);
+  $('#speed').onchange = () => { if (mixer) mixer.timeScale = +$('#speed').value; };
+  $('#scrub').oninput = () => seek(+$('#scrub').value);
+  const off = keys(d => seek(action ? action.time + d : 0));
+  vp.ticks.add(dt => {
+    if (!mixer) return;
+    mixer.update(paused ? 0 : dt);
+    if (action) { $('#scrub').value = action.time; $('#time').textContent = action.time.toFixed(2) + 's'; }
+    pelvis.getWorldPosition(now);
+    if (follow) {
+      const d = now.clone().sub(last); d.y = 0;
+      camera.position.add(d); controls.target.add(d);
+      grid.position.x = Math.round(now.x); grid.position.z = Math.round(now.z);
+    }
+    last.copy(now);
+  });
+  cleanup = () => { off(); vp.dispose(); };
+  load(all[code][0]);
+}
+
+// ------------------------------------------------------------------ Throws: two fighters at once
+async function throws(main) {
+  main.innerHTML = LAYOUT('Drag: orbit | Right-drag: pan | Wheel: zoom | Space: play/pause | [ ]: previous/next throw | , .: step a frame',
+    TRANSPORT + `<div class="small" id="info"></div><div class="animlist" id="list"></div>`);
+  const all = byFighter(assetsOf('throws')), looks = byFighter(assetsOf('fighters')), codes = Object.keys(all);
+  let a = all[store.get('attacker')] ? store.get('attacker') : codes[0], v = looks[store.get('victim')] ? store.get('victim') : codes[1], k = 0;
+  const vp = await stage('throws'); if (!vp) return;
+  const { scene, camera, controls } = vp;
+  scene.add(new THREE.GridHelper(8, 32, 0x777777, 0x444a52));
+  controls.target.set(0, 0.9, 0.4); camera.position.set(3.6, 1.5, 0.4);
+  $('#hud').append(wireframe(vp));
+  let pair = [], t = 0, from = 0, to = 1, paused = false, turn = 0;
+  function left() {
+    const col = (who, on) => codes.map(c => `<a data-${who}="${c}" class="${c === on ? 'on' : ''}">${esc(fighterName(c))}</a>`).join('');
+    $('#left').innerHTML = `<h3>Attacker</h3>${col('a', a)}<h3>Thrown</h3>${col('v', v)}`;
+    $('#list').innerHTML = all[a].map((x, i) => `<div data-i="${i}" class="${i === k ? 'on' : ''}"><span>${esc(x.name)}</span><small>${x.meta.gap.toFixed(2)} m apart</small></div>`).join('');
+  }
+  async function load() {
+    const mine = ++turn, x = all[a][k]; left();
+    $('#status').textContent = 'Loading...';
+    vp.tag.textContent = `${fighterName(a)} throws ${fighterName(v)} | ${x.name}`;
+    let one, two, reacts;
+    // (the thrown one wears the second costume, so that a fighter can throw himself)
+    try { [one, two, reacts] = await Promise.all([looks[a][0].files[0], looks[v][1].files[0], `models/throw/${v}.glb`].map(loadGltf)); }
+    catch (e) { return failed(e); }
+    if (mine !== turn || current !== 'throws') return;
+    $('#status').textContent = '';
+    pair.forEach(p => scene.remove(p.root));
+    pair = [[one, one.animations.find(c => c.name === x.meta.clip)], [two, reacts.animations.find(c => c.name === `${a} ${x.meta.throw}`)]].map(([g, clip]) => {
+      const root = cloneSkinned(g.scene); scene.add(root); liven(root);
+      root.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+      const mixer = new THREE.AnimationMixer(root), action = mixer.clipAction(clip); action.play();
+      return { root, mixer, action, clip };
+    });
+    pair[1].root.rotation.y = Math.PI; pair[1].root.position.z = x.meta.gap;
+    from = t = x.meta.start; to = Math.max(...pair.map(p => p.clip.duration));
+    $('#scrub').min = from; $('#scrub').max = to; $('#info').textContent = `${(to - from).toFixed(2)} s`;
+  }
+  const pause = p => { paused = p; $('#play').textContent = p ? 'Play' : 'Pause'; };
+  const seek = x => { pause(true); t = Math.min(Math.max(x, from), to); };
+  const go = i => { k = (i + all[a].length) % all[a].length; load(); };
+  $('#left').onclick = e => {
+    const d = (e.target.closest('[data-a],[data-v]') || {}).dataset; if (!d) return;
+    if (d.a) { a = d.a; k = 0; store.set('attacker', a); } else { v = d.v; store.set('victim', v); }
+    load();
+  };
+  $('#list').onclick = e => { const d = e.target.closest('div[data-i]'); if (d) go(+d.dataset.i); };
+  $('#play').onclick = () => pause(!paused);
+  $('#prev').onclick = () => go(k - 1);
+  $('#next').onclick = () => go(k + 1);
+  $('#scrub').oninput = () => seek(+$('#scrub').value);
+  const off = keys(d => seek(t + d));
+  vp.ticks.add(dt => {
+    if (!paused) { t += dt * +$('#speed').value; if (t > to + 0.5) t = from; }
+    pair.forEach(p => { p.action.time = Math.min(t, p.clip.duration); p.mixer.update(0); });
+    $('#scrub').value = t; $('#time').textContent = Math.min(t, to).toFixed(2) + 's';
+  });
+  cleanup = () => { off(); vp.dispose(); };
+  load();
+}
+
+// ------------------------------------------------------------------ Arenas
+async function arenas(main) {
+  main.innerHTML = LAYOUT('Drag: look around | Right-drag: pan | Wheel: zoom | W A S D, Q E: move (Shift: faster)');
+  const all = assetsOf('arenas');
+  let pick = all.find(a => a.name === store.get('arena')) || all[0], root = null, breaks = null, broken = false, live = [];
+  const vp = await stage('arenas', { logDepth: true }); if (!vp) return;
+  const { scene, camera, controls } = vp;
+  const box = check('Everything broken', false, v => { broken = v; state(); });
+  $('#hud').append(box, wireframe(vp));
+  const dl = download();
+  const state = () => {
+    if (!root) return;
+    if (breaks) breaks.visible = broken;
+    root.traverse(o => { if (o.userData.breaks) o.visible = !broken; });
+  };
+  async function load(a) {
+    pick = a; store.set('arena', a.name);
+    $('#left').innerHTML = '<h3>Arenas</h3>' + all.map((x, i) => `<a data-i="${i}" class="${x === a ? 'on' : ''}">${esc(arenaName(x.name))}</a>`).join('');
+    $('#status').textContent = 'Loading...';
+    vp.tag.textContent = `${arenaName(a.name)} | ${a.meta.triangles} triangles | ${a.meta.objects} objects, ${a.meta.broken} broken ones`;
+    box.style.display = a.meta.broken ? '' : 'none'; dl.href = a.files[0];
+    let g; try { g = await loadGltf(a.files[0]); } catch (e) { return failed(e); }
+    if (pick !== a || current !== 'arenas') return;
+    $('#status').textContent = '';
+    if (root) scene.remove(root, ...(breaks ? [breaks] : []));
+    root = g.scenes[0]; breaks = g.scenes[1] || null;
+    scene.add(root); if (breaks) scene.add(breaks);
+    live = [...liven(root), ...(breaks ? liven(breaks) : [])]; state();
+    const [x, y, z] = a.meta.start;
+    controls.target.set(x, y + 1.2, z); camera.position.set(x + 4, y + 2.2, z + 4);
+  }
+  $('#left').onclick = e => { const x = e.target.closest('a[data-i]'); if (x) load(all[+x.dataset.i]); };
+  const down = new Set();
+  const press = e => { if (!/INPUT|SELECT/.test(e.target.tagName) && !e.metaKey && !e.ctrlKey) down.add(e.code); }, release = e => down.delete(e.code), clear = () => down.clear();
+  addEventListener('keydown', press); addEventListener('keyup', release); addEventListener('blur', clear);
+  vp.ticks.add(dt => {
+    live.forEach(f => f(dt));
+    const way = (a, b) => (down.has(a) ? 1 : 0) - (down.has(b) ? 1 : 0);
+    const f = new THREE.Vector3(); camera.getWorldDirection(f); f.y = 0; f.normalize();
+    const d = f.clone().multiplyScalar(way('KeyW', 'KeyS')).add(new THREE.Vector3(-f.z, 0, f.x).multiplyScalar(way('KeyD', 'KeyA')));
+    d.y = way('KeyE', 'KeyQ'); d.multiplyScalar(dt * (down.has('ShiftLeft') || down.has('ShiftRight') ? 15 : 5));
+    camera.position.add(d); controls.target.add(d);
+  });
+  cleanup = () => { removeEventListener('keydown', press); removeEventListener('keyup', release); removeEventListener('blur', clear); live.forEach(f => f.stop?.()); vp.dispose(); };
+  load(pick);
+}
+
+// ------------------------------------------------------------------ Breakable objects and chi effects: one model at a time
+async function loose(main, tab) {
+  main.innerHTML = LAYOUT('Drag: orbit | Right-drag: pan | Wheel: zoom');
+  const all = assetsOf(tab), title = g => tab === 'props' ? (g === 'ex' ? "Exile's chi" : arenaName(g)) : fighterName(g);
+  let pick = all[0], shown = [], mixer = null, live = [], broken = false, flying = null;
+  const vp = await stage(tab); if (!vp) return;
+  const { scene, camera, controls } = vp;
+  const last = new THREE.Vector3();
+  if (tab === 'effects') scene.background = new THREE.Color(0x101216);
+  const grid = new THREE.GridHelper(4, 16, 0x777777, 0x444a52); scene.add(grid);
+  const box = check('Broken', false, v => { broken = v; state(); });
+  $('#hud').append(box, check('Grid', true, v => grid.visible = v), wireframe(vp));
+  const dl = download();
+  const state = () => shown.forEach((s, i) => { s.visible = shown.length < 2 || broken === (i === 1); });
+  function left() {
+    let group = null;
+    $('#left').innerHTML = all.map((a, i) => {
+      const head = a.group === group ? '' : `<h3>${esc(title(group = a.group))}</h3>`;
+      const kind = a.meta.sprite ? 'picture' : a.meta.animated ? 'moves' : '';
+      return `${head}<a data-i="${i}" class="${a === pick ? 'on' : ''}" title="${esc(a.name)}">${esc(a.name.replace(/^sprite_/, '').replace(/_/g, ' '))} <small>${kind}</small></a>`;
+    }).join('');
+  }
+  async function load(a) {
+    pick = a;
+    document.querySelectorAll('#left a').forEach(x => x.classList.toggle('on', all[+x.dataset.i] === a));
+    $('#status').textContent = 'Loading...'; vp.tag.textContent = `${title(a.group)} | ${a.name}`; dl.href = a.files[0];
+    let g; try { g = await loadGltf(a.files[0]); } catch (e) { return failed(e); }
+    if (pick !== a || current !== tab) return;
+    $('#status').textContent = '';
+    live.forEach(f => f.stop?.()); shown.forEach(s => scene.remove(s));
+    shown = g.scenes.slice(); shown.forEach(s => scene.add(s)); box.style.display = shown.length > 1 ? '' : 'none';
+    live = shown.flatMap(liven); state();
+    mixer = g.animations.length ? new THREE.AnimationMixer(g.scene) : null;
+    if (mixer) { mixer.clipAction(g.animations[0]).play(); mixer.update(0); }
+    flying = mixer && g.scene.children[0]; if (flying) last.copy(flying.position);
+    const size = new THREE.Box3(); shown.forEach(s => size.expandByObject(s));
+    const c = size.getCenter(new THREE.Vector3()), r = Math.max(size.getSize(new THREE.Vector3()).length() / 2, 0.05);
+    controls.target.copy(c); camera.position.set(c.x + r * 1.2, c.y + r * 0.9, c.z + r * 2.4);
+  }
+  $('#left').onclick = e => { const x = e.target.closest('a[data-i]'); if (x) load(all[+x.dataset.i]); };
+  vp.ticks.add(dt => { live.forEach(f => f(dt)); if (!mixer) return;
+    mixer.update(dt);
+    const d = flying.position.clone().sub(last); last.copy(flying.position); camera.position.add(d); controls.target.add(d);
+  });
+  cleanup = () => { live.forEach(f => f.stop?.()); vp.dispose(); };
+  left(); load(pick);
+}
+
+// ------------------------------------------------------------------ Images, sound, movies
+function browse(main, tab) {
+  main.innerHTML = `<aside class="side"><input type="search" id="q" placeholder="Filter by name" style="width:100%;margin-bottom:6px"><div id="groups"></div></aside><section id="content"></section>`;
+  const items = assetsOf(tab);
+  let group = null, query = '';
+  function render() {
+    const groups = {};
+    items.forEach(a => { groups[a.group] = (groups[a.group] || 0) + 1; });
+    $('#groups').innerHTML = `<a data-g="" class="${group === null ? 'on' : ''}">All <small>${items.length}</small></a>` +
+      Object.keys(groups).sort().map(g => `<a data-g="${esc(g)}" class="${g === group ? 'on' : ''}" title="${esc(g)}">${esc(g)} <small>${groups[g]}</small></a>`).join('');
+    content();
+  }
+  $('#q').oninput = () => { query = $('#q').value.toLowerCase(); content(); };
+  $('#groups').onclick = e => { const a = e.target.closest('a'); if (a) { group = a.dataset.g || null; render(); } };
+  function content() {
+    const found = items.filter(a => (group === null || a.group === group) && (!query || (a.name + ' ' + a.group).toLowerCase().includes(query)));
+    const c = $('#content');
+    if (!found.length) { c.innerHTML = '<div class="empty">Nothing here.</div>'; return; }
+    const LIMIT = 600, list = found.slice(0, LIMIT);
+    const more = found.length > LIMIT ? `<p class="small">Showing ${LIMIT} of ${found.length}. Use the filter or the groups to narrow down.</p>` : '';
+    if (tab === 'music' || tab === 'sound') {
+      c.innerHTML = more + '<div class="list">' + list.map(a => `<div class="row"><b title="${esc(a.group)}">${esc(a.name)}</b><span>${fmtDur(a.meta.seconds)}</span>
+        <audio controls preload="none" src="${esc(a.files[0])}"></audio><a href="${esc(a.files[0])}" download>ogg</a></div>`).join('') + '</div>';
+      c.querySelectorAll('audio').forEach(el => el.addEventListener('play', () => c.querySelectorAll('audio').forEach(o => o !== el && o.pause())));
+      return;
+    }
+    c.innerHTML = more + '<div class="grid">' + list.map((a, i) => {
+      const sub = tab === 'images' ? `${a.meta.w} x ${a.meta.h}` : a.meta.subtitles[lang] ? 'with subtitles' : 'MP4';
+      return `<div class="card" data-i="${i}" tabindex="0" role="button"><div class="thumb"><img loading="lazy" src="${esc(a.meta.thumb || a.files[0])}" alt=""></div>
+        <div class="meta"><b title="${esc(a.name)}">${esc(a.name)}</b><span>${esc(sub)}</span></div></div>`;
+    }).join('') + '</div>';
+    const open = e => { const card = e.target.closest('.card'); if (card) openModal(list[+card.dataset.i]); };
+    c.querySelector('.grid').onclick = open;
+    c.querySelector('.grid').onkeydown = e => { if (e.key === 'Enter') open(e); };
+  }
+  render();
+}
+
+function closeModal() { $('#modal').classList.remove('open'); $('#mbody').innerHTML = ''; }
+$('#mclose').onclick = closeModal;
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function openModal(a) {
+  $('#mtitle').textContent = `${a.name} | ${a.group}`;
+  const src = esc(a.files[0]), tracks = Object.entries(a.meta.subtitles || {});
+  const track = ([l, f]) => `<track kind="subtitles" srclang="${l}" label="${esc(manifest.languages[l])}" src="${esc(f)}" ${l === lang ? 'default' : ''}>`;
+  $('#mbody').innerHTML = a.kind === 'image' ? `<img class="full" src="${src}" alt=""><a class="btn" href="${src}" download>Download PNG</a>`
+    : `<video controls autoplay src="${src}">${tracks.map(track).join('')}</video><a class="btn" href="${src}" download>Download MP4</a>`;
+  $('#modal').classList.add('open'); $('#mclose').focus();
+}
+
+addEventListener('hashchange', () => { const t = location.hash.slice(1); if (t !== current && document.querySelector(`#tabs [data-k="${CSS.escape(t)}"]`)) show(t); });
+boot();
+</script>
+</body>
+</html>
