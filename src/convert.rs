@@ -29,20 +29,21 @@ pub const FIGHTERS: [(&str, &str, &str); 13] = [
     ("zy", "Zhao Yen", "zhaoyen"),
 ];
 
+/// Named after the game's own texts and what its narrator says.
 pub const ARENAS: [(&str, &str); 13] = [
-    ("pi_z01", "Pier"),
+    ("pi_z01", "Pier Boardwalk"),
     ("pi_z02", "Pier Arcade"),
-    ("mc_z01", "Chinatown Roof"),
-    ("mc_z03", "Chinatown Street"),
-    ("mu_z01", "Museum"),
-    ("mu_z02", "Museum Hall"),
+    ("mc_z01", "Peking Palace Rooftop"),
+    ("mc_z03", "Peking Palace Street"),
+    ("mu_z01", "Arms & Armor Hall"),
+    ("mu_z02", "Museum Lobby"),
     ("ar_z01", "Shipwreck"),
-    ("ar_z02", "Shipwreck Dig"),
-    ("ms_z01", "Training Hall"),
-    ("ms_z02", "Courtyard"),
-    ("yl_z01", "Penthouse"),
-    ("yl_z02", "Penthouse Lobby"),
-    ("bs_01", "Final Battle"),
+    ("ar_z02", "South Pole Excavation"),
+    ("ms_z01", "Neidan Training Room"),
+    ("ms_z02", "Neidan Courtyard"),
+    ("yl_z01", "Yan-Lo Penthouse"),
+    ("yl_z02", "Yan-Lo Lobby"),
+    ("bs_01", "Palace of Shou-Hsing"),
 ];
 
 pub const LANGUAGES: [(&str, &str); 5] =
@@ -341,7 +342,7 @@ impl Scene<'_> {
     }
 }
 
-/// An arena: its objects, the broken ones in a second scene. `extras.broken` names what each replaces.
+/// An arena: its objects, the broken ones in a second scene. `extras.replaces` of those are the nodes each stands for.
 pub fn arena(a: &Arena, pictures: &Pictures) -> Result<(Vec<u8>, Value)> {
     let mut s = Scene { g: Gltf::default(), have: Have::new(), materials: HashMap::new(), pictures };
     let mut whole: HashMap<String, Vec<usize>> = HashMap::new();
@@ -358,10 +359,11 @@ pub fn arena(a: &Arena, pictures: &Pictures) -> Result<(Vec<u8>, Value)> {
         }
     }
     let n = broken.len();
-    for (_, key) in broken {
+    for (node, key) in broken {
         for &w in whole.get(&key).into_iter().flatten() {
             s.g.nodes[w]["extras"] = json!({"breaks": true});
         }
+        s.g.nodes[node]["extras"] = json!({"replaces": whole.get(&key)});
     }
     let triangles: usize = a.batches.iter().map(|b| b.corners.len() / 3).sum();
     Ok((s.g.into_glb(), json!({"triangles": triangles, "objects": a.objects.len(), "broken": n})))

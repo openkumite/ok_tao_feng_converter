@@ -1,9 +1,10 @@
 //! The disc's files into modern formats and the gallery's `manifest.json`, on all cores and with ffmpeg (feature `cli`).
 
 use crate::convert::{self, ARENAS, FIGHTERS, Game, LANGUAGES, Pictures, canonical, stem};
-use crate::disc::{Packed, Wad};
-use crate::model::Model;
-use crate::motion::{self, Motion, Scripts};
+use crate::disc::{Packed, Wad, u16le, u32le};
+use crate::motion::{self, Motion};
+use crate::moves::Moves;
+use crate::sound;
 use crate::text;
 use crate::xpr;
 use anyhow::{Context, Result, bail, ensure};
@@ -122,34 +123,18 @@ pub fn run(game: &Game, dir: &Path, phases: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// What the motions of a fighter need.
-struct Moves {
-    model: Model,
-    first: u32,
-    motions: Vec<Motion>,
-    names: Vec<String>,
-    scripts: Scripts,
-    wad: Wad,
-}
-
-fn moves(game: &Game, code: &str) -> Result<Moves> {
-    let wad = game.disc.wad(&format!("media/{code}0.jwad"))?;
-    let model = convert::parse_model(&game.find(&wad, &format!("/{code}_0_c0.ptmf"))?)?;
-    let (first, motions) = motion::parse(&game.find(&wad, &format!("/motion{code}.mn"))?)?;
-    let scripts = motion::scripts(&game.find(&wad, &format!("/g{code}script.ss"))?);
-    let names = motion::names(&scripts, code, first, motions.len());
-    Ok(Moves { model, first, motions, names, scripts, wad })
-}
-
 fn models(game: &Game, out: &Out) -> Result<()> {
-    let all: Vec<Moves> = FIGHTERS.par_iter().map(|f| moves(game, f.0).with_context(|| f.0)).collect::<Result<_>>()?;
+    let all: Vec<Moves> =
+        FIGHTERS.par_iter().map(|f| Moves::read(game, f.0).with_context(|| f.0)).collect::<Result<_>>()?;
     let work: Vec<(usize, usize)> = (0..FIGHTERS.len()).flat_map(|f| [(f, 0), (f, 1)]).collect();
     work.par_iter().for_each(|&(f, costume)| {
         let (code, _, long) = FIGHTERS[f];
         let id = format!("{code}_{costume}");
         out.note(&id, one_costume(game, out, &all[f], (code, long, costume), &id));
     });
-    (0..FIGHTERS.len()).into_par_iter().for_each(|f| out.note(FIGHTERS[f].0, victims(game, out, &all, f)));
+    (0..FIGHTERS.len())
+        .into_par_iter()
+        .for_each(|f| out.note(FIGHTERS[f].0, victim(game, out, &all[f], FIGHTERS[f].0)));
     for (f, m) in all.iter().enumerate() {
         for k in 1..=3 {
             let (code, up) = (FIGHTERS[f].0, FIGHTERS[f].0.to_ascii_uppercase());
@@ -191,25 +176,9 @@ fn one_costume(game: &Game, out: &Out, m: &Moves, (code, long, costume): (&str, 
     Ok(())
 }
 
-/// What happens to the fighter `v` in everybody's throws (`motionXXYY.mn`), named `YY 1` to `YY 3`.
-fn victims(game: &Game, out: &Out, all: &[Moves], v: usize) -> Result<()> {
-    let (code, m) = (FIGHTERS[v].0, &all[v]);
-    let files = FIGHTERS.iter().map(|a| {
-        let file = game.find(&m.wad, &format!("/motion{code}{}.mn", a.0))?;
-        Ok((a.0, motion::parse(&file)?))
-    });
-    let files = files.collect::<Result<Vec<_>>>()?;
-    let mut named = Vec::new();
-    for (attacker, (first, motions)) in &files {
-        for k in 1..=3 {
-            let name = format!("scr{}{}Throw{k}Reaction", code.to_ascii_uppercase(), attacker.to_ascii_uppercase());
-            let plays = m.scripts.get(&name).map(|s| motion::plays(s));
-            let found = plays.and_then(|mut p| p.find_map(|p| motion::out_index(p.0, *first, motions.len())));
-            // (against Zhao Yen only Fiery Phoenix has scripts; the others' motions are there, in the throws' order)
-            let i = found.unwrap_or(k - 1);
-            named.push((format!("{attacker} {k}"), motions.get(i).with_context(|| format!("no motion for {name}"))?));
-        }
-    }
+fn victim(game: &Game, out: &Out, m: &Moves, code: &str) -> Result<()> {
+    let motions = m.victim(game, code)?;
+    let named: Vec<(String, &Motion)> = motions.iter().map(|(n, m)| (n.clone(), m)).collect();
     out.write(&format!("models/throw/{code}.glb"), &convert::motions(&m.model, &named))
 }
 
@@ -472,21 +441,12 @@ fn movie(input: &[u8], to: &Path) -> Result<()> {
     ffmpeg(input, &args.split(' ').collect::<Vec<_>>(), to)
 }
 
-/// The length of a WAV in seconds, from its chunks (Xbox ADPCM: 64 samples in 36 bytes a channel).
+/// The length of a WAV in seconds (Xbox ADPCM: 64 samples in 36 bytes a channel).
 fn seconds(d: &[u8]) -> Option<f64> {
-    let at = |id: &[u8]| {
-        let mut o = 12;
-        while o + 8 <= d.len() && &d[o..o + 4] != id {
-            o += 8 + (crate::disc::u32le(d, o + 4) as usize).checked_next_multiple_of(2)?;
-        }
-        (o + 8 <= d.len()).then_some(o)
-    };
-    let (f, data) = (at(b"fmt ")?, at(b"data")?);
-    let f = d.get(f + 8..f + 24)?;
-    let size = (crate::disc::u32le(d, data + 4) as usize).min(d.len() - data - 8);
-    let frame = f64::from(crate::disc::u16le(f, 12)).max(1.0);
-    let samples = if crate::disc::u16le(f, 0) == 0x69 { 64.0 } else { 1.0 };
-    let s = size as f64 / frame * samples / f64::from(crate::disc::u32le(f, 4)).max(1.0);
+    let f = sound::chunk(d, b"fmt ").filter(|f| f.len() >= 16)?;
+    let frame = f64::from(u16le(f, 12)).max(1.0);
+    let samples = if u16le(f, 0) == 0x69 { 64.0 } else { 1.0 };
+    let s = sound::chunk(d, b"data")?.len() as f64 / frame * samples / f64::from(u32le(f, 4)).max(1.0);
     Some((s * 100.0).round() / 100.0)
 }
 

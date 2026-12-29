@@ -7,7 +7,9 @@ pub mod export;
 mod gltf;
 pub mod model;
 pub mod motion;
+pub mod moves;
 #[cfg(feature = "cli")]
 pub mod serve;
+pub mod sound;
 pub mod text;
 pub mod xpr;

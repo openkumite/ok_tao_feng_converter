@@ -24,7 +24,7 @@ languages, with an HTML5 gallery to look through them. It is one of the converte
 |---|---|
 | `models/fighter/XX_N.glb` | A costume: skeleton and skin; a fighter's first costume also holds the motions |
 | `models/throw/XX.glb` | What happens to a fighter in everybody's throws: motions for the skeleton of `XX_0` |
-| `models/arena/ID.glb` | An arena, a node for each object; the broken ones are in a second scene |
+| `models/arena/ID.glb` | An arena, a node for each object; the broken ones are in a second scene, `extras.replaces` names the nodes each stands for |
 | `models/prop/` | Each object that breaks, whole and (second scene) broken; loose pieces, some with their path |
 | `models/effect/` | The meshes and pictures of the chi attacks; `extras` name the pictures or movie they play |
 | `images/` | PNG, in the disc's own texture files; the `damage` ones replace a fighter's textures of the same name |
@@ -39,6 +39,8 @@ languages, with an HTML5 gallery to look through them. It is one of the converte
 | `src/xpr.rs` | Textures (XPR0) |
 | `src/model.rs` | Skeletons and skins (`.ptmf`) |
 | `src/motion.rs` | Motions (`.mn`) and what the fighters' scripts (`.ss`) say of them: names, throws |
+| `src/moves.rs` | A script as steps: motions, speeds, blows, slides. The pak builder plays them |
+| `src/sound.rs` | Sounds without ffmpeg: Xbox ADPCM and PCM |
 | `src/arena.rs` | Arenas (`.cbk`), and the meshes of effects (`.act`, `.bst`) |
 | `src/text.rs` | Names of textures, texts, subtitles |
 | `src/convert.rs`, `src/export.rs` | glTF, and the gallery's files |
