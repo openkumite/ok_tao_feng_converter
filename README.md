@@ -40,8 +40,9 @@ languages, with an HTML5 gallery to look through them. It is one of the converte
 | `src/model.rs` | Skeletons and skins (`.ptmf`) |
 | `src/motion.rs` | Motions (`.mn`) and what the fighters' scripts (`.ss`) say of them: names, throws |
 | `src/moves.rs` | A script as steps: motions, speeds, blows, slides. The pak builder plays them |
+| `src/cues.rs` | Which sounds the events in the scripts are, for each fighter |
 | `src/sound.rs` | Sounds without ffmpeg: Xbox ADPCM and PCM |
-| `src/arena.rs` | Arenas (`.cbk`), and the meshes of effects (`.act`, `.bst`) |
+| `src/arena.rs` | Arenas (`.cbk`), their solid walls (`.bsp`), and the meshes of effects (`.act`, `.bst`) |
 | `src/text.rs` | Names of textures, texts, subtitles |
 | `src/convert.rs`, `src/export.rs` | glTF, and the gallery's files |
 

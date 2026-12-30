@@ -1,6 +1,7 @@
 //! Tao Feng: Fist of the Lotus (Xbox, Europe) into modern formats: `export` writes the gallery's files.
 pub mod arena;
 pub mod convert;
+pub mod cues;
 pub mod disc;
 #[cfg(feature = "cli")]
 pub mod export;

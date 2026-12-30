@@ -136,6 +136,39 @@ pub fn hidden(object: &str, texture: &str) -> bool {
         || o.split("__").next().is_some_and(|n| n.ends_with("lum"))
 }
 
+/// The solid triangles of a collision file (`.bsp`), corners as they are on the disc. A tree in depth-first order:
+/// {u32 first, u32 end} the numbers of the nodes in it, before the root and before each left child; a node is {u32 number,
+/// u8 leaf?, u8 solid?}, with 9 f32 a triangle and 3 f32 its normal unless it is a leaf.
+pub fn walls(data: &[u8]) -> Result<Vec<[V3; 3]>> {
+    let mut r = Reader::new(data);
+    let (mut out, mut number) = (vec![], 0);
+    // (what ends each range, still to come, and whether a range begins here)
+    let (mut ends, mut left) = (vec![], true);
+    loop {
+        if left {
+            ensure!(r.u32()? == number, "a tree out of order at node {number}");
+            ends.push(r.u32()?);
+        }
+        ensure!(r.u32()? == number, "node {number} out of order");
+        number += 1;
+        let (leaf, _solid) = (r.flag()?, r.flag()?);
+        left = !leaf;
+        if !leaf {
+            let c: [f32; 12] = r.floats()?;
+            out.push([[c[0], c[1], c[2]], [c[3], c[4], c[5]], [c[6], c[7], c[8]]]);
+            continue;
+        }
+        if r.at == data.len() {
+            ensure!(ends.first() == Some(&number), "a tree of {number} nodes ends early");
+            return Ok(out);
+        }
+        // a leaf ends a left child: its right one is next
+        while ends.len() > 1 && ends.last() == Some(&number) {
+            ends.pop();
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,6 +181,20 @@ mod tests {
         assert_eq!(intact("MS_poleA_dam__X"), ("mspolea".into(), true));
         assert!(!intact("yl_z01_main_floor_01_bkd__X").1);
         assert!(hidden("pier_windowsAlum__X", "a.tga") && !hidden("aluminium__X", "a.tga"));
+    }
+
+    #[test]
+    fn solid_triangles() {
+        let node = |n: u32, leaf: [u8; 2]| [&n.to_le_bytes()[..], &leaf].concat();
+        let range = |a: u32, b: u32| [a.to_le_bytes(), b.to_le_bytes()].concat();
+        let floats = |v: f32| [v; 12].map(f32::to_le_bytes).concat();
+        // the root with an open left child, and to its right a node with two leaves
+        let mut d = [range(0, 5), node(0, [0, 0]), floats(1.), range(1, 2), node(1, [1, 0])].concat();
+        d.extend([node(2, [0, 0]), floats(2.), range(3, 4), node(3, [1, 0]), node(4, [1, 1])].concat());
+        assert_eq!(walls(&d).unwrap(), [[[1.; 3]; 3], [[2.; 3]; 3]]);
+        assert!(walls(&d[..d.len() - 6]).is_err());
+        d.push(0);
+        assert!(walls(&d).is_err());
     }
 
     #[test]

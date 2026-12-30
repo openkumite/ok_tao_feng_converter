@@ -4,9 +4,11 @@
 //! milliseconds of the motion, speeds thousandths. Known: `3/*` starts the motion `number`; `1/*` plays on at a speed, or
 //! from one to another, until a time; `4/2 6` and `4/3 50|51` move the fighter; `4/2 61` is a blow's strength and
 //! `4/3 96` the reaction to it and the bone it lands with; `6/2` starts a blow; `4/2 112` leaves the script if the player
-//! did not press on; `4/1` with a sound's number plays it.
+//! did not press on; `4/1` with a sound's number plays it; `4/2 63` is what a guarded blow is worth, and `4/0 102` to
+//! `4/0 104` begin a stage, `number`, of what is seen of the first to the third chi attack.
 
 use crate::convert::{self, FIGHTERS, Game};
+use crate::cues;
 use crate::disc::Wad;
 use crate::model::Model;
 use crate::motion::{self, Motion, Scripts};
@@ -96,9 +98,10 @@ impl Moves {
     }
 
     /// A script (`JabLeft`) as steps: `{"play": [motion, ms]}`, `{"speed": [from, to, until ms]}`, `"blow"` with its
-    /// `{"hit": strength}` and `{"limb": [bone, whether it fells]}`, `"swish"`, its sound, `"next"`, where a chain goes on
-    /// or ends, and `{"slide": [sideways, from mm/s, to mm/s, ms]}` (0 ms: until `"stop"`). None but the throws' motions
-    /// move from their place: a slide does.
+    /// `{"hit": strength}`, `{"guarded": strength}` and `{"limb": [bone, whether it fells]}`, `{"cue": event}`, a sound
+    /// (see `cues`), `"next"`, where a chain goes on or ends, `{"chi": stage}`, and `{"slide": [sideways, from mm/s, to
+    /// mm/s, ms]}` (0 ms: until `"stop"`). None but the throws' motions move from their place: a slide does, and
+    /// `{"rise": mm/s}`, slowed by `{"pull": mm/s²}`, leaves the floor.
     pub fn steps(&self, code: &str, script: &str) -> Vec<Value> {
         let signed = |v: u32| v as i32;
         let words = self.scripts.get(&format!("scr{}{script}", code.to_ascii_uppercase()));
@@ -107,6 +110,8 @@ impl Moves {
                 (w, [ms, ..]) if w & 0xff == 3 => {
                     json!({"play": [motion::out_index(word >> 16, self.first, self.motions.len())?, signed(*ms)]})
                 }
+                // (this one from its beginning)
+                (0x600, []) => json!({"play": [motion::out_index(word >> 16, self.first, self.motions.len())?, 0]}),
                 (0x201, &[v, ms]) => json!({"speed": [signed(v), signed(v), signed(ms)]}),
                 (0x401, &[from, to, ms]) => json!({"speed": [signed(from), signed(to), signed(ms)]}),
                 (0x204, &[6, x, 0]) if x != 0 => json!({"slide": [true, signed(x), signed(x), 0]}),
@@ -115,8 +120,12 @@ impl Moves {
                     json!({"slide": [side == 51, signed(from), signed(to), signed(ms)]})
                 }
                 (0x204, &[61, power, _]) => json!({"hit": power}),
+                (0x104, &[57, v]) => json!({"rise": signed(v)}),
+                (0x104, &[59, v]) => json!({"pull": signed(v)}),
+                (0x204, &[63, power, _]) => json!({"guarded": power}),
+                (0x004, &[102..105]) => json!({"chi": word >> 16}),
                 (0x304, &[96, kind, limb, _]) => json!({"limb": [bone(limb)?, kind == 534]}),
-                (0x104, &[7, _]) if (10003..10005).contains(&(word >> 16)) => json!("swish"),
+                (0x104, &[7 | 8 | 143, _]) if word >> 16 >= cues::FIRST => json!({"cue": word >> 16}),
                 (0x206, _) => json!("blow"),
                 (5, []) if word == 5 => json!("stop"),
                 (0x204, &[112, 0, _]) => json!("next"),
@@ -147,9 +156,11 @@ mod tests {
         m.scripts.insert("scrDFJabLeft".into(), jab.into_iter().chain(rest).collect());
         let steps = json!(["blow", {"play": [33, 100]}, {"hit": 1200}, {"limb": ["L_Wrist", true]},
             {"speed": [1000, 1875, 279]}, {"slide": [false, -4000, 0, 153]}, {"slide": [false, 1750, 1750, 0]}, "stop",
-            "swish", "next"]);
+            {"cue": 10003}, "next"]);
         assert_eq!(json!(m.steps("df", "JabLeft")), steps);
         assert!(m.steps("df", "Jab").is_empty());
+        m.scripts.insert("scrDFChiAttack1".into(), vec![0x204, 63, 700, 3, 0x64_0004, 102, 0x4, 129, 0x104, 57, 9000]);
+        assert_eq!(json!(m.steps("df", "ChiAttack1")), json!([{"guarded": 700}, {"chi": 100}, {"rise": 9000}]));
     }
 
     #[test]
